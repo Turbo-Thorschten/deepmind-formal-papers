@@ -6,6 +6,7 @@ public import Mathlib.Data.Set.Card
 
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Data.Nat.Choose.Vandermonde
+import TauCeti.Data.Nat.Choose.Vandermonde
 
 /-!
 # Multiplicity Multisets, Permutation Orbits, and Multinomial Chu--Vandermonde Convolution
@@ -458,23 +459,6 @@ private lemma sum_sub_add_sum_of_le {ι : Type*} (s : Finset ι) {r k : ι → �
   rw [← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun i hi ↦ Nat.sub_add_cancel (hle i hi)
 
-private lemma sum_piAntidiag_prod_choose {α : Type*} [DecidableEq α] (s : Finset α) (r : α → ℕ)
-    (m : ℕ) :
-    ∑ k ∈ Finset.piAntidiag s m, ∏ i ∈ s, (r i).choose (k i) = (∑ i ∈ s, r i).choose m := by
-  induction s using Finset.cons_induction generalizing m with
-  | empty => cases m <;> simp
-  | cons a t hat ih =>
-    rw [Finset.sum_cons, Finset.piAntidiag_cons hat, Finset.sum_disjiUnion, Nat.add_choose_eq]
-    refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [Finset.sum_map, ← ih p.2, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun g hg ↦ ?_
-    have hga : g a = 0 := by by_contra hne; exact hat ((Finset.mem_piAntidiag.mp hg).2 a hne)
-    rw [Finset.prod_cons]
-    simp only [addRightEmbedding_apply, Pi.add_apply, ↓reduceIte, hga, zero_add]
-    congr 1
-    exact Finset.prod_congr rfl fun i hi ↦ by
-      rw [ite_eq_right (ne_of_mem_of_not_mem hi hat), add_zero]
-
 /-- Multinomial Chu--Vandermonde convolution over filtered `Finset.piAntidiag`: for
 `r ∈ Finset.piAntidiag s (m₁ + m₂)`, `Nat.multinomial s r` equals the sum of
 `Nat.multinomial s k * Nat.multinomial s (r - k)` over `k ∈ Finset.piAntidiag s m₁` with `k ≤ r`. -/
@@ -515,7 +499,7 @@ theorem multinomial_add_eq_sum_piAntidiag {α : Type*} [DecidableEq α] (s : Fin
     rw [Finset.mem_filter] at hnot; push Not at hnot
     rcases hnot hk with ⟨i, hi, hlt⟩
     exact Finset.prod_eq_zero hi (Nat.choose_eq_zero_of_lt hlt)
-  rw [hfilter, sum_piAntidiag_prod_choose, hr_sum,
+  rw [hfilter, Finset.sum_piAntidiag_prod_choose, hr_sum,
     ← Nat.add_choose_mul_factorial_mul_factorial m₁ m₂, Nat.choose_symm_add]
   ring
 
