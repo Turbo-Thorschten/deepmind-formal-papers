@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Robin Boundary-Value Transmission ODEs and Stretched-Coordinate PML Symbols
@@ -333,30 +334,8 @@ theorem robinDiffusiveDtNLeft_eq_deriv_div {s p_l X2l : ℝ}
     linear_combination Real.cosh (s * X2l) * h0
   rw [div_eq_div_iff hden hu]; ring
 
-private lemma tendsto_tanh_atTop : Tendsto Real.tanh atTop (𝓝 1) := by
-  have hform : ∀ x : ℝ, Real.tanh x = (1 - Real.exp (-2 * x)) / (1 + Real.exp (-2 * x)) := by
-    intro x; rw [Real.tanh_eq_sinh_div_cosh, Real.sinh_eq, Real.cosh_eq]
-    have hmul : Real.exp (-2 * x) * Real.exp x = Real.exp (-x) := by
-      rw [← Real.exp_add]; congr 1; ring
-    rw [div_eq_div_iff (by positivity) (by positivity)]
-    rw [show (Real.exp x - Real.exp (-x)) / 2 * (1 + Real.exp (-2 * x)) =
-          (Real.exp x - Real.exp (-x) * Real.exp (-2 * x)) / 2 by
-        linear_combination (1 / 2 : ℝ) * hmul,
-      show (1 - Real.exp (-2 * x)) * ((Real.exp x + Real.exp (-x)) / 2) =
-          (Real.exp x - Real.exp (-x) * Real.exp (-2 * x)) / 2 by
-        linear_combination -(1 / 2 : ℝ) * hmul]
-  have hexp0 : Tendsto (fun x : ℝ ↦ Real.exp (-2 * x)) atTop (𝓝 0) :=
-    Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by norm_num : (-2 : ℝ) < 0))
-  have hlim : Tendsto (fun x : ℝ ↦ (1 - Real.exp (-2 * x)) / (1 + Real.exp (-2 * x)))
-      atTop (𝓝 1) := by
-    have h : Tendsto (fun x : ℝ ↦ (1 - Real.exp (-2 * x)) / (1 + Real.exp (-2 * x)))
-        atTop (𝓝 ((1 - 0) / (1 + 0))) :=
-      (tendsto_const_nhds.sub hexp0).div (tendsto_const_nhds.add hexp0) (by norm_num)
-    simpa only [sub_zero, add_zero, div_one] using h
-  exact hlim.congr fun x ↦ (hform x).symm
-
 private lemma tendsto_tanh_atBot : Tendsto Real.tanh atBot (𝓝 (-1)) :=
-  ((tendsto_tanh_atTop.comp tendsto_neg_atBot_atTop).neg).congr fun x ↦ by simp [Real.tanh_neg]
+  ((Real.tendsto_tanh_atTop.comp tendsto_neg_atBot_atTop).neg).congr fun x ↦ by simp [Real.tanh_neg]
 
 /-- High-frequency asymptotic limit `robinDiffusiveDtNRight s p_r X1r / s → 1` (`X1r < 1`). -/
 theorem tendsto_robinDiffusiveDtNRight_div {p_r X1r : ℝ} (hX : X1r < 1) :
@@ -386,7 +365,7 @@ theorem tendsto_robinDiffusiveDtNRight_div {p_r X1r : ℝ} (hX : X1r < 1) :
 /-- High-frequency asymptotic limit `robinDiffusiveDtNLeft s p_l X2l / s → 1` (`0 < X2l`). -/
 theorem tendsto_robinDiffusiveDtNLeft_div {p_l X2l : ℝ} (hX : 0 < X2l) :
     Tendsto (fun s ↦ robinDiffusiveDtNLeft s p_l X2l / s) atTop (𝓝 1) := by
-  have ht := tendsto_tanh_atTop.comp (tendsto_id.atTop_mul_const hX)
+  have ht := Real.tendsto_tanh_atTop.comp (tendsto_id.atTop_mul_const hX)
   have hinv : Tendsto (fun s : ℝ ↦ p_l / s) atTop (𝓝 0) := tendsto_const_nhds.div_atTop tendsto_id
   have hlim : Tendsto (fun s : ℝ ↦
       (Real.tanh (s * X2l) + p_l / s) / (Real.tanh (s * X2l) * (p_l / s) + 1))
