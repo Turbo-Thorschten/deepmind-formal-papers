@@ -17,6 +17,7 @@ import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Algebra.Polynomial.Coeff
+import TauCeti.Algebra.Polynomial.Cubic.Basic
 
 /-!
 # Schinzel Composition Reducibility for Integer Polynomials
@@ -647,20 +648,6 @@ theorem exists_proper_factor_comp_of_two_lt_natDegree {f : ℤ[X]} (hd : 2 < f.n
 
 /-! ### 3. Constructive Cubic Base Case (`d = 3`) Under Standard Lean Axioms -/
 
-private lemma eq_cubic_of_natDegree_le_three {p : ℤ[X]} (hp : p.natDegree ≤ 3) :
-    p = C (p.coeff 3) * X ^ 3 + C (p.coeff 2) * X ^ 2 +
-      C (p.coeff 1) * X + C (p.coeff 0) := by
-  ext n
-  rcases le_or_gt n 3 with hn | hn
-  · interval_cases n <;>
-      simp only [coeff_add, coeff_C_mul, coeff_C, coeff_X_pow, coeff_X] <;>
-      norm_num
-  · have h0 : p.coeff n = 0 := coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hp hn)
-    have h1 : (C (p.coeff 3) * X ^ 3 + C (p.coeff 2) * X ^ 2 +
-        C (p.coeff 1) * X + C (p.coeff 0)).coeff n = 0 :=
-      coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt natDegree_cubic_le hn)
-    rw [h0, h1]
-
 private lemma cubic_comp_factorization_identity (a b c d : ℤ) :
     let P := 1 + b + a * c + a ^ 2 * d
     let R := 3 + 2 * b + a * c
@@ -742,7 +729,7 @@ theorem exists_comp_dvd_of_natDegree_eq_three {f : ℤ[X]} (hd : f.natDegree = 3
   · rw [leadingCoeff_quadratic haP_pos.ne']
     exact haP_pos
   · have hf_eq : f = C a * X ^ 3 + C b₀ * X ^ 2 + C c₀ * X + C d₀ :=
-      eq_cubic_of_natDegree_le_three hd.le
+      Polynomial.eq_cubic_of_natDegree_le_three hd.le
     have hshift : f.comp h =
         (C a * X ^ 3 + C b * X ^ 2 + C c * X + C d).comp h₁ := by
       have hh_eq : h = h₁ - C K := by
