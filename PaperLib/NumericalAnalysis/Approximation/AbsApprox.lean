@@ -4,6 +4,7 @@ public import PaperLib.NumericalAnalysis.Approximation.Equioscillation.Basic
 
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Algebra.Polynomial.CompNegX
 
 /-!
 # Uniform Polynomial Approximation of the Absolute Value and Bernstein's Lower Bound
@@ -167,21 +168,6 @@ theorem bestUniformError_absRadiusIcc {r : ℝ} (hr : 0 < r) (n : ℕ) :
       _ = bestUniformError (-r) r n (ContinuousMap.absRadiusIcc r) :=
           mul_inv_cancel_left₀ hr.ne' _
 
-private lemma coeff_comp_neg_X (p : ℝ[X]) (k : ℕ) :
-    (p.comp (-Polynomial.X)).coeff k = (-1 : ℝ) ^ k * p.coeff k := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq =>
-    rw [Polynomial.add_comp, Polynomial.coeff_add, Polynomial.coeff_add, hp, hq, mul_add]
-  | monomial m a =>
-    have hneg : (-Polynomial.X : ℝ[X]) ^ m = Polynomial.C ((-1 : ℝ) ^ m) * Polynomial.X ^ m := by
-      rw [show (-Polynomial.X : ℝ[X]) = Polynomial.C (-1 : ℝ) * Polynomial.X by simp, mul_pow,
-        ← Polynomial.C_pow]
-    rw [Polynomial.monomial_comp, hneg, ← mul_assoc, ← Polynomial.C_mul,
-      Polynomial.coeff_C_mul_X_pow, Polynomial.coeff_monomial]
-    rcases eq_or_ne k m with rfl | hkm
-    · simp [mul_comm]
-    · simp [hkm]
-
 private noncomputable def evenSymm (p : ℝ[X]) : ℝ[X] :=
   Polynomial.C (1 / 2 : ℝ) * (p + p.comp (-Polynomial.X))
 
@@ -192,7 +178,7 @@ private lemma evenSymm_eval (p : ℝ[X]) (x : ℝ) :
 
 private lemma evenSymm_coeff_odd (p : ℝ[X]) (m : ℕ) :
     (evenSymm p).coeff (2 * m + 1) = 0 := by
-  simp only [evenSymm, Polynomial.coeff_C_mul, Polynomial.coeff_add, coeff_comp_neg_X]
+  simp only [evenSymm, Polynomial.coeff_C_mul, Polynomial.coeff_add, Polynomial.coeff_comp_neg_X]
   have hpow : (-1 : ℝ) ^ (2 * m + 1) = -1 := by rw [pow_add, pow_mul]; norm_num
   rw [hpow]; ring
 
@@ -207,7 +193,7 @@ private lemma evenSymm_mem_degreeLE_two_mul_of_succ {n : ℕ} {p : ℝ[X]}
   · have hp_zero : p.coeff k = 0 :=
       Polynomial.coeff_eq_zero_of_degree_lt
         ((Polynomial.mem_degreeLE.mp hp).trans_lt (by exact_mod_cast hgt))
-    simp [evenSymm, coeff_comp_neg_X, hp_zero]
+    simp [evenSymm, Polynomial.coeff_comp_neg_X, hp_zero]
 
 private lemma evenSymm_mem_degreeLE_two_mul {n : ℕ} {p : ℝ[X]}
     (hp : p ∈ Polynomial.degreeLE ℝ (2 * n)) :
