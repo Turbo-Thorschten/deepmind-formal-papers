@@ -312,15 +312,6 @@ private lemma measure_cdf_eq_zero_null (ν : Measure ℝ) [IsProbabilityMeasure 
     le_antisymm ((monotone_cdf ν hqy.le).trans_eq h0) (cdf_nonneg ν q)
   exact hy q ⟨hqy, hq0.trans h0.symm⟩
 
-private lemma measureReal_singleton_eq_cdf_sub_leftLim (ν : Measure ℝ) [IsProbabilityMeasure ν]
-    (q : ℝ) : ν.real {q} = cdf ν q - leftLim (cdf ν) q := by
-  have hunion : Iio q ∪ {q} = Iic q := Iio_union_right
-  have hdisj : Disjoint (Iio q) {q} := by simp
-  have hadd : ν.real (Iio q) + ν.real {q} = ν.real (Iic q) := by
-    rw [← measureReal_union (μ := ν) hdisj (measurableSet_singleton q), hunion]
-  rw [← Measure.leftLim_cdf ν q, ← cdf_eq_real ν q] at hadd
-  linarith
-
 private lemma prob_eq_one_of_compl_null {α : Type*} [MeasurableSpace α] (m : Measure α)
     [IsProbabilityMeasure m] {s : Set α} (hs : MeasurableSet s) (hnull : m sᶜ = 0) :
     m s = 1 := by
@@ -441,7 +432,8 @@ private lemma prod_measureReal_joint_sublevel (ν : Measure ℝ) [IsProbabilityM
         simp [measureReal_def, hnull3]
       have hA₂_val : μ.real A₂ = v - leftLim (cdf ν) q := by
         set Δ : ℝ := cdf ν q - leftLim (cdf ν) q with hΔ_def
-        have hΔ_eq : ν.real {q} = Δ := measureReal_singleton_eq_cdf_sub_leftLim ν q
+        have hΔ_eq : ν.real {q} = Δ :=
+          MeasureTheory.Measure.measureReal_singleton_eq_cdf_sub_leftLim ν q
         have hΔ_nonneg : 0 ≤ Δ := sub_nonneg.mpr ((monotone_cdf ν).leftLim_le le_rfl)
         rcases eq_or_lt_of_le hΔ_nonneg with hΔ0 | hΔ_pos
         · have hq0 : ν {q} = 0 :=
