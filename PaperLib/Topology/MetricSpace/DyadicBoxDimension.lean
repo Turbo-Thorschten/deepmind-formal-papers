@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Topology.MetricSpace.LowerBoxDimension
 
+import TauCeti.Topology.MetricSpace.CoveringNumbers
+
 /-!
 # Dyadic Box-Counting Dimension on `[0, 1]`
 
@@ -555,33 +557,6 @@ end DyadicIntervals
 
 section UnionAndExcision
 
-private lemma coveringNumber_union_le {X : Type*} [PseudoMetricSpace X]
-    (ε : ℝ≥0) (A B : Set X) :
-    coveringNumber ε (A ∪ B) ≤ coveringNumber ε A + coveringNumber ε B := by
-  by_cases hA : coveringNumber ε A = ⊤
-  · simp [hA]
-  by_cases hB : coveringNumber ε B = ⊤
-  · simp [hB]
-  have hcov_AB : IsCover ε (A ∪ B) (minimalCover ε A ∪ minimalCover ε B) := by
-    rw [isCover_iff_subset_iUnion_closedBall]
-    rintro x (hxA | hxB)
-    · rcases mem_iUnion₂.mp
-          ((isCover_iff_subset_iUnion_closedBall.mp (isCover_minimalCover hA)) hxA)
-          with ⟨y, hy, hxy⟩
-      exact mem_iUnion₂.mpr ⟨y, Or.inl hy, hxy⟩
-    · rcases mem_iUnion₂.mp
-          ((isCover_iff_subset_iUnion_closedBall.mp (isCover_minimalCover hB)) hxB)
-          with ⟨y, hy, hxy⟩
-      exact mem_iUnion₂.mpr ⟨y, Or.inr hy, hxy⟩
-  calc
-    coveringNumber ε (A ∪ B)
-      ≤ (minimalCover ε A ∪ minimalCover ε B).encard :=
-        hcov_AB.coveringNumber_le_encard
-          (union_subset_union minimalCover_subset minimalCover_subset)
-    _ ≤ (minimalCover ε A).encard + (minimalCover ε B).encard := encard_union_le _ _
-    _ = coveringNumber ε A + coveringNumber ε B := by
-        rw [encard_minimalCover hA, encard_minimalCover hB]
-
 /-- Finite union transfer of box scaling: if $A$ satisfies $(C_1, s_1)$-box scaling and $B$
 satisfies $(C_2, s_2)$-box scaling, then $A \cup B$ satisfies $(C_1 + C_2, \max(s_1, s_2))$-box
 scaling. -/
@@ -597,7 +572,7 @@ theorem HasBoxScaling.union {X : Type*} [PseudoMetricSpace X] {C₁ C₂ s₁ s�
     NNReal.rpow_le_rpow_of_exponent_le hone_le (by exact_mod_cast le_max_right s₁ s₂)
   have hcov : (coveringNumber ε (A ∪ B) : ℝ≥0∞) ≤
       (coveringNumber ε A : ℝ≥0∞) + (coveringNumber ε B : ℝ≥0∞) := by
-    simpa only [ENat.toENNReal_add] using ENat.toENNReal_mono (coveringNumber_union_le ε A B)
+    simpa only [ENat.toENNReal_add] using ENat.toENNReal_mono (Metric.coveringNumber_union_le ε A B)
   have hsum :
       (coveringNumber ε A : ℝ≥0∞) + (coveringNumber ε B : ℝ≥0∞) ≤
         ↑(C₁ * ε⁻¹ ^ ((max s₁ s₂ : ℝ≥0) : ℝ)) + ↑(C₂ * ε⁻¹ ^ ((max s₁ s₂ : ℝ≥0) : ℝ)) :=
