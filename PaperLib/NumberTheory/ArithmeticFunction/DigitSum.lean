@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.ArithmeticFunction.Defs
 public import PaperLib.NumberTheory.CarmichaelNumber.DigitSum
 
+import TauCeti.Data.Nat.Digits
+
 /-!
 # Base-`b` Sum-of-Digits Arithmetic Function
 
@@ -186,20 +188,6 @@ theorem digitSum_add_pow_mul_of_lt {b k x : ℕ} (hx : x < b ^ k) (y : ℕ) :
           digitSum_add_mul hx_mod]
       ring
 
-private lemma sum_range_mul_pow_lt {b k : ℕ} {d : ℕ → ℕ} (hd : ∀ i < k, d i < b) :
-    ∑ i ∈ Finset.range k, d i * b ^ i < b ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have ih' := ih fun i hi ↦ hd i (Nat.lt_succ_of_lt hi)
-    have hk := hd k (Nat.lt_succ_self k)
-    rw [Finset.sum_range_succ, pow_succ']
-    calc
-      ∑ i ∈ Finset.range k, d i * b ^ i + d k * b ^ k
-        < b ^ k + d k * b ^ k := Nat.add_lt_add_right ih' _
-      _ = (d k + 1) * b ^ k := by ring
-      _ ≤ b * b ^ k := Nat.mul_le_mul_right (b ^ k) hk
-
 /-- Base-`b` digit sum of a finite positional expansion `∑ i ∈ Finset.range k, d i * b ^ i`
 with digits `d i < b` equals `∑ i ∈ Finset.range k, d i`. -/
 theorem digitSum_sum_range_mul_pow {b : ℕ} (k : ℕ) (d : ℕ → ℕ)
@@ -209,7 +197,7 @@ theorem digitSum_sum_range_mul_pow {b : ℕ} (k : ℕ) (d : ℕ → ℕ)
   | zero => simp
   | succ k ih =>
     have hd_k : ∀ i < k, d i < b := fun i hi ↦ hd i (Nat.lt_succ_of_lt hi)
-    have hlt : ∑ i ∈ Finset.range k, d i * b ^ i < b ^ k := sum_range_mul_pow_lt hd_k
+    have hlt : ∑ i ∈ Finset.range k, d i * b ^ i < b ^ k := Nat.sum_range_mul_pow_lt hd_k
     rw [Finset.sum_range_succ, Finset.sum_range_succ, mul_comm (d k) (b ^ k),
       digitSum_add_pow_mul_of_lt hlt (d k), ih hd_k,
       digitSum_of_lt (hd k (Nat.lt_succ_self k))]
