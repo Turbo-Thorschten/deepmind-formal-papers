@@ -10,6 +10,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Popoviciu's Two-Variable Denumerant Theorem and Coprime Modular Residue Sums
@@ -422,27 +423,6 @@ private lemma emod_coprime_injOn {m : ℕ} (hm : 0 < m) (k s : ℤ) (hcop : IsCo
     linarith
   exact_mod_cast hij_int
 
-private lemma sum_range_card_le_sum (T : Finset ℕ) :
-    ∑ j ∈ Finset.range T.card, j ≤ ∑ t ∈ T, t := by
-  let e : Fin T.card ↪o ℕ := T.orderEmbOfFin rfl
-  have he_le : ∀ j : Fin T.card, (j : ℕ) ≤ e j := by
-    intro ⟨j, hj⟩
-    induction j with
-    | zero => exact Nat.zero_le _
-    | succ j ih =>
-      have hj' : j < T.card := Nat.lt_of_succ_lt hj
-      have hlt : e ⟨j, hj'⟩ < e ⟨j + 1, hj⟩ := e.strictMono (by simp)
-      have h1 : j ≤ e ⟨j, hj'⟩ := ih hj'
-      dsimp only
-      omega
-  have hsum_T : ∑ t ∈ T, t = ∑ j : Fin T.card, e j := by
-    calc ∑ t ∈ T, t
-        = ∑ t ∈ Finset.map (T.orderEmbOfFin rfl).toEmbedding Finset.univ, t := by
-            rw [Finset.map_orderEmbOfFin_univ]
-      _ = ∑ j : Fin T.card, e j := by rw [Finset.sum_map]; rfl
-  rw [hsum_T, ← Fin.sum_univ_eq_sum_range]
-  exact Finset.sum_le_sum fun j _ ↦ he_le j
-
 private lemma two_mul_sum_range_nat (m : ℕ) :
     2 * ∑ j ∈ Finset.range m, j = m * (m - 1) := by
   induction m with
@@ -527,7 +507,7 @@ theorem sum_emod_coprime_partial_bounds (m r : ℕ) (hr : r < m) (k s : ℤ)
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     exact_mod_cast (Int.toNat_of_nonneg (Int.emod_nonneg _ hm_pos.ne')).symm
   have hlo_nat : r * (r + 1) ≤ 2 * ∑ t ∈ T, t := by
-    have h1 := sum_range_card_le_sum T
+    have h1 := Finset.sum_range_card_le_sum T
     rw [hT_card] at h1
     have h2 := two_mul_sum_range_nat (r + 1)
     simp only [Nat.add_sub_cancel] at h2
@@ -541,7 +521,7 @@ theorem sum_emod_coprime_partial_bounds (m r : ℕ) (hr : r < m) (k s : ℤ)
     rw [add_comm]
     exact Finset.sum_sdiff hT_sub
   have hlo_comp : (m - (r + 1)) * (m - (r + 1) - 1) ≤ 2 * ∑ t ∈ T', t := by
-    have h1 := sum_range_card_le_sum T'
+    have h1 := Finset.sum_range_card_le_sum T'
     rw [hT'_card] at h1
     have h2 := two_mul_sum_range_nat (m - (r + 1))
     calc (m - (r + 1)) * (m - (r + 1) - 1) = 2 * ∑ j ∈ Finset.range (m - (r + 1)), j := h2.symm
