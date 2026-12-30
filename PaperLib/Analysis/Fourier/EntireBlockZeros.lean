@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Nevanlinna.PoissonJensen
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Vanishing of Exponential-Type Entire Functions on Integer Blocks
@@ -1045,27 +1046,6 @@ theorem entire_eq_zero_of_expType_lt_pi_of_block_zeros
     linarith
   linarith [hLHS_div_ge, hdiv_comb, hRHS_div_le, hgap_eps]
 
-private lemma norm_sin_le_exp_abs_im (w : ℂ) : ‖Complex.sin w‖ ≤ Real.exp |w.im| := by
-  have hI : ‖Complex.I‖ = 1 := Complex.norm_I
-  have h1 : ‖Complex.exp (-w * Complex.I)‖ = Real.exp w.im := by
-    rw [Complex.norm_exp]
-    simp [Complex.mul_re]
-  have h2 : ‖Complex.exp (w * Complex.I)‖ = Real.exp (-w.im) := by
-    rw [Complex.norm_exp]
-    simp [Complex.mul_re]
-  have hle1 : Real.exp w.im ≤ Real.exp |w.im| := Real.exp_le_exp.mpr (le_abs_self w.im)
-  have hle2 : Real.exp (-w.im) ≤ Real.exp |w.im| := Real.exp_le_exp.mpr (neg_le_abs w.im)
-  calc ‖Complex.sin w‖
-      = ‖(Complex.exp (-w * Complex.I) - Complex.exp (w * Complex.I)) * Complex.I / 2‖ := rfl
-    _ = ‖Complex.exp (-w * Complex.I) - Complex.exp (w * Complex.I)‖ * 1 / 2 := by
-        rw [norm_div, norm_mul, hI, Complex.norm_ofNat]
-    _ ≤ (‖Complex.exp (-w * Complex.I)‖ + ‖Complex.exp (w * Complex.I)‖) * 1 / 2 := by
-        gcongr
-        exact norm_sub_le _ _
-    _ = (Real.exp w.im + Real.exp (-w.im)) / 2 := by rw [h1, h2, mul_one]
-    _ ≤ (Real.exp |w.im| + Real.exp |w.im|) / 2 := by linarith
-    _ = Real.exp |w.im| := by ring
-
 /-- Sharpness witness for `entire_eq_zero_of_expType_lt_pi_of_block_zeros`:
 `z ↦ Complex.sin (Real.pi * z)` is entire of exponential type `π` and vanishes at every integer,
 yet is non-zero (`f (1 / 2) = 1`). -/
@@ -1076,7 +1056,7 @@ theorem exists_entire_expType_pi_vanishing_on_int :
       f (1 / 2 : ℂ) ≠ 0 := by
   refine ⟨fun z ↦ Complex.sin ((Real.pi : ℂ) * z), by fun_prop, fun z ↦ ?_, fun n ↦ ?_, ?_⟩
   · have him : ((Real.pi : ℂ) * z).im = Real.pi * z.im := by simp
-    have hbd := norm_sin_le_exp_abs_im ((Real.pi : ℂ) * z)
+    have hbd := Complex.norm_sin_le_exp_abs_im ((Real.pi : ℂ) * z)
     rw [him, abs_mul, abs_of_pos Real.pi_pos] at hbd
     simpa only [one_mul] using hbd
   · dsimp only
@@ -1099,7 +1079,7 @@ theorem exists_entire_expType_half_pi_vanishing_on_even :
   · have him : ((Real.pi : ℂ) * z / 2).im = (Real.pi / 2) * z.im := by
       simp [mul_div_assoc]
       ring
-    have hbd := norm_sin_le_exp_abs_im ((Real.pi : ℂ) * z / 2)
+    have hbd := Complex.norm_sin_le_exp_abs_im ((Real.pi : ℂ) * z / 2)
     rw [him, abs_mul, abs_of_pos (half_pos Real.pi_pos)] at hbd
     simpa only [one_mul] using hbd
   · push_cast
