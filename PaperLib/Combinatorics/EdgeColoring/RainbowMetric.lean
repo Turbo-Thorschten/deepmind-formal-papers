@@ -8,6 +8,7 @@ import PaperLib.Combinatorics.EdgeColoring.RainbowBounds
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Metric Bounds, Spanning-Tree Bounds, and Cycle and Bipartite Rainbow Connection Numbers
@@ -276,17 +277,6 @@ end TreesAndPaths
 
 section CycleGraph
 
-private lemma eq_add_one_or_eq_add_one_of_cycleGraph_adj {m : ℕ} [NeZero m] {u v : Fin m}
-    (h : (cycleGraph m).Adj u v) : v = u + 1 ∨ u = v + 1 := by
-  obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by have := NeZero.ne m; omega⟩
-  obtain _ | n := n
-  · exact absurd h cycleGraph_one_adj
-  · have hv : v ∈ (cycleGraph (n + 2)).neighborSet u := h
-    rw [cycleGraph_neighborSet, Set.mem_insert_iff, Set.mem_singleton_iff] at hv
-    rcases hv with hv | hv
-    · exact Or.inr (by rw [hv, sub_add_cancel])
-    · exact Or.inl hv
-
 private lemma cycleGraph_adj_add_one {m : ℕ} [NeZero m] (hm : 3 ≤ m) (v : Fin m) :
     (cycleGraph m).Adj v (v + 1) := by
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 2 := ⟨m - 2, by omega⟩
@@ -351,7 +341,7 @@ private lemma cycleDist_le_walk_length {n : ℕ} {i j : Fin n} (w : (cycleGraph 
   | nil => simp [cycleDist]
   | @cons a b c hadj w' ih =>
     rw [Walk.length_cons]
-    rcases eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with rfl | rfl
+    rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with rfl | rfl
     · have h := (cycleDist_zero_step_le (c - (a + 1))).1
       have hsub : c - (a + 1) + 1 = c - a := by abel
       have hneg1 : -(c - a) = a - c := by abel
@@ -646,7 +636,7 @@ private lemma edgeList_eq_cycleArc_of_length_le_aux {k : ℕ} [NeZero k] (hk : 3
       omega
     | @cons _ w _ hadj q =>
       rw [Walk.length_cons] at hp
-      rcases eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with rfl | hprev
+      rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with rfl | hprev
       · have hEq : j = i + 1 + Fin.ofNat k d := hj.trans (fin_add_one_add_ofNat hk i d).symm
         have hq : q.edgeList = (cycleArc hk (i + 1) d).edgeList :=
           edgeList_eq_cycleArc_of_length_le_aux hk (by omega) q hEq (Nat.le_of_succ_le_succ hp)
