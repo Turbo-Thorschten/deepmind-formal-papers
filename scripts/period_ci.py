@@ -20,6 +20,7 @@ import argparse
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 from pathlib import Path
@@ -204,9 +205,68 @@ def _find_mod_dirs(paper_dir: Path) -> list[Path]:
     return mod_dirs
 
 
-def _run_checked(cmd: Sequence[str], *, cwd: Path) -> int:
+def _run_checked(cmd: Sequence[str], *, cwd: Path, suppress_workflow_cmds: bool = False) -> int:
     print(f"+ {' '.join(cmd)}", flush=True)
-    return subprocess.run(cmd, cwd=str(cwd), check=False).returncode
+    in_gha = suppress_workflow_cmds and os.environ.get("GITHUB_ACTIONS") == "true"
+    token = secrets.token_hex(16) if in_gha else ""
+    if in_gha:
+        print(f"::stop-commands::{token}", flush=True)
+    try:
+        return subprocess.run(cmd, cwd=str(cwd), check=False).returncode
+    finally:
+        if in_gha:
+            # Leading newline ensures the resume marker starts at column 0 even
+            # if the subprocess wrote a partial trailing line.
+            print(f"\n::{token}::", flush=True)
+
+
+def _escape_workflow_value(value: str) -> str:
+    return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def _run_axioms_audit(*, cwd: Path) -> int:
+    cmd = ["lake", "exe", "axioms", "--root", "Papers"]
+    print(f"+ {' '.join(cmd)}", flush=True)
+    in_gha = os.environ.get("GITHUB_ACTIONS") == "true"
+    token = secrets.token_hex(16) if in_gha else ""
+    proc = subprocess.run(
+        cmd,
+        cwd=str(cwd),
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        capture_output=True,
+        check=False,
+    )
+    if in_gha:
+        print(f"::stop-commands::{token}", flush=True)
+    try:
+        if proc.stdout:
+            sys.stdout.write(proc.stdout if proc.stdout.endswith("\n") else proc.stdout + "\n")
+            sys.stdout.flush()
+        if proc.stderr:
+            sys.stderr.write(proc.stderr if proc.stderr.endswith("\n") else proc.stderr + "\n")
+            sys.stderr.flush()
+    finally:
+        if in_gha:
+            print(f"::{token}::", flush=True)
+    if proc.returncode != 0 or not in_gha:
+        return proc.returncode
+    if str(SCRIPTS_DIR) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS_DIR))
+    import formalization_yaml  # noqa: PLC0415
+
+    try:
+        used = formalization_yaml.parse_axioms_used_output(proc.stdout)
+    except ValueError as exc:
+        print(f"error: failed to parse axioms-used output: {exc}", file=sys.stderr)
+        return 1
+    if used is None:
+        print("error: lake exe axioms did not emit axioms-used: output", file=sys.stderr)
+        return 1
+    payload = json.dumps(used, ensure_ascii=False, separators=(",", ":"))
+    print(f"::notice title=axioms-used::{_escape_workflow_value(payload)}", flush=True)
+    return 0
 
 
 def cmd_check_static(args: argparse.Namespace) -> int:
@@ -252,7 +312,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
         ["lake", "build", "--no-ansi", "-q"],
         ["lake", "build", "--no-ansi", "-q", "PaperLib.Meta.Linters"],
     ):
-        rc = _run_checked(build_cmd, cwd=paper_dir)
+        rc = _run_checked(build_cmd, cwd=paper_dir, suppress_workflow_cmds=True)
         if rc != 0:
             return rc
 
@@ -262,11 +322,11 @@ def cmd_audit(args: argparse.Namespace) -> int:
             ["lake", "exe", "runLinter", "--no-build", f"Papers.{mod_id}"],
             ["lake", "exe", "module-system", f"Papers.{mod_id}"],
         ):
-            rc = _run_checked(cmd, cwd=paper_dir)
+            rc = _run_checked(cmd, cwd=paper_dir, suppress_workflow_cmds=True)
             if rc != 0:
                 return rc
 
-    return _run_checked(["lake", "exe", "axioms", "--root", "Papers"], cwd=paper_dir)
+    return _run_axioms_audit(cwd=paper_dir)
 
 
 def build_parser() -> argparse.ArgumentParser:
